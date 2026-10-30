@@ -13,4 +13,5 @@ limitations under the License.
 
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="derpfest_maintainer">siergtc</string>
+    <string name="derpfest_maintainer_unofficial">siergtc</string>
 </resources>

@@ -9,7 +9,7 @@
     <!-- About - Device specific links -->
     <string name="about_device_fw_ver" translatable="false">V14.0.16.0.TKICNXM</string> <!-- Firmware version -->
     <string name="about_device_fw_link" translatable="false">https://xmfirmwareupdater.com/firmware/renoir/stable/V14.0.16.0.TKICNXM/</string> <!-- Firmware link -->
-    <string name="about_device_recovery_ver" translatable="false">OrangeFox R12.0 (Credits: Rocky7842)</string> <!-- Recovery version -->
-    <string name="about_device_recovery_link" translatable="false">https://sourceforge.net/projects/self-build-mi-11-lite-rom/files/Unofficial-OrangeFox/</string> <!-- Recovery link -->
+    <string name="about_device_recovery_ver" translatable="false">YARP (Credits: Rocky7842)</string> <!-- Recovery version -->
+    <string name="about_device_recovery_link" translatable="false">https://github.com/ianchb/yarp_device_xiaomi_renoir</string> <!-- Recovery link -->
 
 </resources>

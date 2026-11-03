@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+import hashlib
+
 from extract_utils.fixups_blob import (
     blob_fixup,
     blob_fixups_user_type,
@@ -30,7 +32,22 @@ lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
 }
 
+
+def enable_bt_iso(ctx, file, file_path, *args, **kwargs):
+    # FAT cluster 81 holds image/hpnv20.bin. Other board files share
+    # the same contents, so only patch tag 90 in the verified image.
+    with open(file_path, 'r+b') as image:
+        digest = hashlib.sha1(image.read()).hexdigest()
+        if digest == '9b8b529a1883c25a68c1fee407b324b80e38c406':
+            return
+        if digest != '9193c340fc1813f6ff9cf8e39cfc675c1363ba5e':
+            raise ValueError('Unexpected bluetooth.img layout')
+        image.seek(327 * 4096 + 2981)
+        image.write(bytes.fromhex('ff f9 01 ff 8e 00 00 00'))
+
+
 blob_fixups: blob_fixups_user_type = {
+    'bluetooth.img': blob_fixup().call(enable_bt_iso, need_tmp_dir=False),
     'vendor/lib64/libwa_sat.so': blob_fixup()
         .binary_regex_replace(rb'/system/lib64\x00', b'/vendor/lib64\x00'),
     'vendor/etc/camera/pureShot_parameter.xml': blob_fixup()

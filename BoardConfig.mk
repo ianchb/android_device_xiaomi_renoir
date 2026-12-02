@@ -23,6 +23,7 @@ $(call soong_config_set,libinit,vendor_init_lib,init_xiaomi_renoir)
 TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_renoir
 
 # Kernel
+ifeq ($(RENOIR_LEGACY_KERNEL),true)
 TARGET_KERNEL_CONFIG += vendor/renoir_QGKI.config
 
 # Kernel modules
@@ -40,6 +41,9 @@ BOOT_KERNEL_MODULES := \
     snd_event_dlkm.ko \
     xiaomi_touch.ko
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(BOOT_KERNEL_MODULES)
+else
+include $(DEVICE_PATH)/kernel-gki/BoardConfig.mk
+endif
 
 # Partitions
 BOARD_DTBOIMG_PARTITION_SIZE := 25165824

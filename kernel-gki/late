@@ -55,3 +55,4 @@ shima_venus_pas.ko
 msm-vidc.ko
 nxp-nci.ko
 sched-walt.ko
+ntsync.ko

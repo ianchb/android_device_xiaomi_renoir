@@ -24,30 +24,32 @@ $(TARGET_PREBUILT_INT_KERNEL): $(shell find $(RENOIR_GKI_MODULES)/qcom $(RENOIR_
     kernel/xiaomi/sm8550/kernel/sched/walt/Makefile kernel/xiaomi/sm8550/drivers/soc/qcom/sps/Makefile \
     $(RENOIR_GKI_LISTS)/first-stage $(RENOIR_GKI_LISTS)/late
 
+include $(RENOIR_GKI_DT)/bootloader/layout.mk
 renoir_dt_sources := $(shell find $(RENOIR_GKI_DT) -type f -o -type l)
 renoir_dt_tools := $(HOST_OUT_EXECUTABLES)/dtc $(HOST_OUT_EXECUTABLES)/mkdtboimg $(renoir_kernel_tools)/ufdt_apply_overlay
+renoir_dt_entries := $(renoir_dtb_entries) $(renoir_dtbo_entries)
+renoir_legacy_dt_entries := $(filter-out shima.dtb renoir-board-overlay.dtbo,$(renoir_dt_entries))
+
 $(RENOIR_GKI_OUT)/dtb.img: .KATI_IMPLICIT_OUTPUTS := $(BOARD_PREBUILT_DTBOIMAGE)
-$(RENOIR_GKI_OUT)/dtb.img: $(renoir_dt_sources) $(renoir_dt_tools) $(RENOIR_GKI_LISTS)/build.mk \
-    $(RENOIR_GKI_DT)/bootloader/dtb-before-shima \
-    $(RENOIR_GKI_DT)/bootloader/dtb-after-shima $(RENOIR_GKI_DT)/bootloader/dtbo.img
+$(RENOIR_GKI_OUT)/dtb.img: $(renoir_dt_sources) $(renoir_dt_tools) $(RENOIR_GKI_LISTS)/build.mk
 	mkdir -p $(renoir_work)/dt
-	$(HOST_OUT_EXECUTABLES)/mkdtboimg dump $(RENOIR_GKI_DT)/bootloader/dtbo.img \
-	    -b $(renoir_work)/dt/renoir-reference.dtbo -o $(renoir_work)/dt/reference.txt
-	set -e; for entry in renoir-shima:shima.dtb renoir-board-overlay:renoir-reference.dtbo.36; do \
+	set -e; for entry in shima.dtb renoir-board-overlay.dtbo; do \
+	    case "$$entry" in shima.dtb) source=renoir-shima.dts;; *) source=renoir-board-overlay.dts;; esac; \
 	    LD_LIBRARY_PATH=$(renoir_clang)/lib64 $(renoir_clang)/bin/clang -E -P -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
 	        -I$(RENOIR_GKI_DT)/include -I$(RENOIR_GKI_DT)/platform -I$(RENOIR_GKI_DT) \
-	        $(RENOIR_GKI_DT)/$${entry%:*}.dts -o $(renoir_work)/dt/$${entry%:*}.dts; \
-	    $(HOST_OUT_EXECUTABLES)/dtc -q -@ -I dts -O dtb -o $(renoir_work)/dt/$${entry#*:} $(renoir_work)/dt/$${entry%:*}.dts; \
+	        $(RENOIR_GKI_DT)/$$source -o $(renoir_work)/dt/$$entry.dts; \
+	    $(HOST_OUT_EXECUTABLES)/dtc -q -@ -I dts -O dtb -o $(renoir_work)/dt/$$entry $(renoir_work)/dt/$$entry.dts; \
 	done
-	$(renoir_kernel_tools)/ufdt_apply_overlay $(renoir_work)/dt/shima.dtb $(renoir_work)/dt/renoir-reference.dtbo.36 $(renoir_work)/dt/merged-ufdt.dtb
-	# The stock v0 table has 73 entries with zero selector fields.
-	set -e; set --; index=0; \
-	while [ "$$index" -lt 73 ]; do \
-	    set -- "$$@" "$(renoir_work)/dt/renoir-reference.dtbo.$$index"; \
-	    index=$$((index + 1)); \
-	done; \
-	$(HOST_OUT_EXECUTABLES)/mkdtboimg create $(BOARD_PREBUILT_DTBOIMAGE).tmp --page_size=4096 --version=0 "$$@"
-	cat $(RENOIR_GKI_DT)/bootloader/dtb-before-shima $(renoir_work)/dt/shima.dtb $(RENOIR_GKI_DT)/bootloader/dtb-after-shima > $@.tmp
+	set -e; for entry in $(renoir_legacy_dt_entries); do \
+	    LD_LIBRARY_PATH=$(renoir_clang)/lib64 $(renoir_clang)/bin/clang -E -nostdinc -undef -D__DTS__ -x assembler-with-cpp \
+	        -I$(RENOIR_GKI_DT)/bootloader/legacy/include \
+	        $(RENOIR_GKI_DT)/bootloader/legacy/qcom/$${entry%.*}.dts -o $(renoir_work)/dt/$$entry.dts; \
+	    $(HOST_OUT_EXECUTABLES)/dtc -q -@ -I dts -O dtb -b 0 -i$(RENOIR_GKI_DT)/bootloader/legacy/qcom \
+	        -o $(renoir_work)/dt/$$entry $(renoir_work)/dt/$$entry.dts; \
+	done
+	$(renoir_kernel_tools)/ufdt_apply_overlay $(renoir_work)/dt/shima.dtb $(renoir_work)/dt/renoir-board-overlay.dtbo $(renoir_work)/dt/merged-ufdt.dtb
+	$(HOST_OUT_EXECUTABLES)/mkdtboimg create $(BOARD_PREBUILT_DTBOIMAGE).tmp --page_size=4096 --version=0 $(addprefix $(renoir_work)/dt/,$(renoir_dtbo_entries))
+	cat $(addprefix $(renoir_work)/dt/,$(renoir_dtb_entries)) > $@.tmp
 	mv $(BOARD_PREBUILT_DTBOIMAGE).tmp $(BOARD_PREBUILT_DTBOIMAGE)
 	mv $@.tmp $@
 

@@ -11,6 +11,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.UserManager;
 import android.util.Log;
 
@@ -34,6 +35,8 @@ final class RenoirRadioPreferences implements ServiceConnection {
     private static final int MODEM_FEATURE_CONTROL = 0x802b0;
     private static final int NR_CA_FEATURE = 7;
     private static final int QUERY_NR_CA = 11;
+    private static final long CONFIRM_TIMEOUT_MS = 3000;
+    private static final long CONFIRM_INTERVAL_MS = 250;
     private static final ExecutorService MODEM = Executors.newSingleThreadExecutor();
 
     private final Handler mMain = new Handler(Looper.getMainLooper());
@@ -153,7 +156,6 @@ final class RenoirRadioPreferences implements ServiceConnection {
         preference.setSummary(desired == null ? R.string.renoir_radio_reading
                 : R.string.renoir_radio_updating);
         MODEM.execute(() -> {
-            boolean accepted = true;
             if (desired != null) {
                 try {
                     if (standalone) {
@@ -164,22 +166,13 @@ final class RenoirRadioPreferences implements ServiceConnection {
                                 NR_CA_FEATURE, desired ? 1 : 0, mSlot);
                     }
                 } catch (RemoteException | RuntimeException e) {
-                    accepted = false;
-                    Log.w(TAG, "Modem rejected update for slot " + mSlot, e);
+                    Log.w(TAG, "Modem update returned an error for slot " + mSlot, e);
                 }
             }
-            int mode = -1;
-            try {
-                mode = standalone ? request(service, true, SA_NSA_SWITCH, QUERY_SA)
-                        : request(service, true, MODEM_FEATURE_CONTROL,
-                                NR_CA_FEATURE, QUERY_NR_CA, mSlot);
-            } catch (RemoteException | RuntimeException e) {
-                Log.w(TAG, "Cannot read modem setting for slot " + mSlot, e);
-            }
-            int result = mode;
-            boolean known = result == 0 || result == 1 || (standalone && result == DISABLE_NSA);
-            boolean checked = standalone ? result != DISABLE_SA : result == 1;
-            boolean confirmed = accepted && (desired == null || checked == desired);
+            int result = readMode(service, standalone, desired);
+            boolean known = isKnownMode(standalone, result);
+            boolean checked = isEnabled(standalone, result);
+            boolean confirmed = desired == null || checked == desired;
             mMain.post(() -> {
                 if (mTunnel != service) {
                     return;
@@ -197,6 +190,41 @@ final class RenoirRadioPreferences implements ServiceConnection {
                 }
             });
         });
+    }
+
+    private int readMode(IBinder service, boolean standalone, Boolean desired) {
+        long deadline = SystemClock.elapsedRealtime() + CONFIRM_TIMEOUT_MS;
+        int lastMode = -1;
+        do {
+            try {
+                int mode = standalone ? request(service, true, SA_NSA_SWITCH, QUERY_SA)
+                        : request(service, true, MODEM_FEATURE_CONTROL,
+                                NR_CA_FEATURE, QUERY_NR_CA, mSlot);
+                if (isKnownMode(standalone, mode)) {
+                    lastMode = mode;
+                    if (desired == null || isEnabled(standalone, mode) == desired) {
+                        return mode;
+                    }
+                }
+            } catch (RemoteException | RuntimeException e) {
+                Log.w(TAG, "Cannot read modem setting for slot " + mSlot, e);
+            }
+            long remaining = deadline - SystemClock.elapsedRealtime();
+            if (desired == null || remaining <= 0) {
+                break;
+            }
+            // The modem can acknowledge a write before a query reflects the new mode.
+            SystemClock.sleep(Math.min(remaining, CONFIRM_INTERVAL_MS));
+        } while (true);
+        return lastMode;
+    }
+
+    private static boolean isKnownMode(boolean standalone, int mode) {
+        return mode == 0 || mode == 1 || (standalone && mode == DISABLE_NSA);
+    }
+
+    private static boolean isEnabled(boolean standalone, int mode) {
+        return standalone ? mode == ALLOW_SA_AND_NSA || mode == DISABLE_NSA : mode == 1;
     }
 
     // QcrilMsgTunnel.sendOemRilRequestRaw uses a QOEMHOOK header and native-order words.

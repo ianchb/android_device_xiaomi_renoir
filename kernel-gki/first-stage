@@ -27,6 +27,7 @@ gpucc-shima.ko
 videocc-shima.ko
 shima-cpufreq.ko
 msm_performance.ko
+renoir-ddr-boost.ko
 gdsc-renoir.ko
 regmap-spmi.ko
 spmi-pmic-arb.ko

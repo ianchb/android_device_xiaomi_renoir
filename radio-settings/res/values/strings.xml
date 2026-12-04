@@ -11,4 +11,5 @@
     <string name="renoir_radio_unavailable">Modem setting unavailable</string>
     <string name="renoir_radio_failed">The modem did not confirm the change</string>
     <string name="renoir_radio_sa_reselect">If the SIM stays out of service, select a network mode that doesn\'t include NR before switching back, or reboot your device.</string>
+    <string name="renoir_radio_n28">NR band n28 (experimental)</string>
 </resources>

@@ -33,8 +33,10 @@ final class RenoirRadioPreferences implements ServiceConnection {
     private static final int DISABLE_SA = 1;
     private static final int DISABLE_NSA = 2;
     private static final int MODEM_FEATURE_CONTROL = 0x802b0;
+    private static final int PRIMARY_RIL = 0;
+    private static final int N28_FEATURE = 1;
     private static final int NR_CA_FEATURE = 7;
-    private static final int QUERY_NR_CA = 11;
+    private static final int QUERY_FEATURE = 11;
     private static final long CONFIRM_TIMEOUT_MS = 3000;
     private static final long CONFIRM_INTERVAL_MS = 250;
     private static final ExecutorService MODEM = Executors.newSingleThreadExecutor();
@@ -45,6 +47,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
     private final int mSlot;
     private SwitchPreferenceCompat mSa;
     private SwitchPreferenceCompat mNrCa;
+    private SwitchPreferenceCompat mN28;
     private IBinder mTunnel;
     private boolean mBound;
     private boolean mStarted;
@@ -64,6 +67,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
         mGroup.setEnabled(true);
         mSa = addSwitch("renoir_sa", R.string.renoir_radio_standalone, 205);
         mNrCa = addSwitch("renoir_nr_ca", R.string.renoir_radio_aggregation, 206);
+        mN28 = addSwitch("renoir_n28", R.string.renoir_radio_n28, 207);
         Intent intent = new Intent().setClassName(TUNNEL_PACKAGE,
                 TUNNEL_PACKAGE + ".QcrilMsgTunnelService");
         try {
@@ -88,6 +92,9 @@ final class RenoirRadioPreferences implements ServiceConnection {
         }
         if (mNrCa != null) {
             mGroup.removePreference(mNrCa);
+        }
+        if (mN28 != null) {
+            mGroup.removePreference(mN28);
         }
     }
 
@@ -118,6 +125,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
             update(mSa, null);
         }
         update(mNrCa, null);
+        update(mN28, null);
     }
 
     @Override
@@ -126,7 +134,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
         if (!mStarted) {
             return;
         }
-        for (SwitchPreferenceCompat preference : new SwitchPreferenceCompat[]{mSa, mNrCa}) {
+        for (SwitchPreferenceCompat preference : new SwitchPreferenceCompat[]{mSa, mNrCa, mN28}) {
             if (preference != null) {
                 preference.setEnabled(false);
                 preference.setSummary(R.string.renoir_radio_unavailable);
@@ -150,6 +158,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
             return;
         }
         boolean standalone = preference == mSa;
+        int feature = preference == mN28 ? N28_FEATURE : NR_CA_FEATURE;
         preference.setEnabled(false);
         preference.setSummary(desired == null ? R.string.renoir_radio_reading
                 : R.string.renoir_radio_updating);
@@ -160,14 +169,14 @@ final class RenoirRadioPreferences implements ServiceConnection {
                         request(service, false, SA_NSA_SWITCH,
                                 desired ? ALLOW_SA_AND_NSA : DISABLE_SA);
                     } else {
-                        request(service, true, MODEM_FEATURE_CONTROL,
-                                NR_CA_FEATURE, desired ? 1 : 0, mSlot);
+                        request(service, feature == NR_CA_FEATURE, MODEM_FEATURE_CONTROL,
+                                feature, desired ? 1 : 0, mSlot);
                     }
                 } catch (RemoteException | RuntimeException e) {
                     Log.w(TAG, "Modem update returned an error for slot " + mSlot, e);
                 }
             }
-            int result = readMode(service, standalone, desired);
+            int result = readMode(service, standalone, feature, desired);
             boolean known = isKnownMode(standalone, result);
             boolean checked = isEnabled(standalone, result);
             boolean confirmed = desired == null || checked == desired;
@@ -190,14 +199,14 @@ final class RenoirRadioPreferences implements ServiceConnection {
         });
     }
 
-    private int readMode(IBinder service, boolean standalone, Boolean desired) {
+    private int readMode(IBinder service, boolean standalone, int feature, Boolean desired) {
         long deadline = SystemClock.elapsedRealtime() + CONFIRM_TIMEOUT_MS;
         int lastMode = -1;
         do {
             try {
                 int mode = standalone ? request(service, true, SA_NSA_SWITCH, QUERY_SA)
                         : request(service, true, MODEM_FEATURE_CONTROL,
-                                NR_CA_FEATURE, QUERY_NR_CA, mSlot);
+                                feature, QUERY_FEATURE, mSlot);
                 if (isKnownMode(standalone, mode)) {
                     lastMode = mode;
                     if (desired == null || isEnabled(standalone, mode) == desired) {
@@ -243,7 +252,10 @@ final class RenoirRadioPreferences implements ServiceConnection {
             input.writeInterfaceToken(TUNNEL_PACKAGE + ".IQcrilMsgTunnel");
             input.writeByteArray(message.array());
             input.writeInt(2048);
-            input.writeInt(mSlot);
+            // The band policy hook uses the primary RIL's EFS client.
+            // The last payload word still identifies the target subscription.
+            boolean bandPolicy = command == MODEM_FEATURE_CONTROL && words[0] == N28_FEATURE;
+            input.writeInt(bandPolicy ? PRIMARY_RIL : mSlot);
             if (!service.transact(IBinder.FIRST_CALL_TRANSACTION, input, output, 0)) {
                 throw new RemoteException("QCRIL request unavailable");
             }
@@ -256,6 +268,13 @@ final class RenoirRadioPreferences implements ServiceConnection {
                 return size;
             }
             byte[] response = output.createByteArray();
+            // The n28 query returns one byte, unlike the SA and NRCA queries.
+            if (command == MODEM_FEATURE_CONTROL && words[0] == N28_FEATURE) {
+                if (size != 1 || response == null || response.length == 0) {
+                    throw new RemoteException("Invalid n28 response");
+                }
+                return Byte.toUnsignedInt(response[0]);
+            }
             if (size < Integer.BYTES || response == null || response.length < Integer.BYTES) {
                 throw new RemoteException("Incomplete QCRIL response");
             }

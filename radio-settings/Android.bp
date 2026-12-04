@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
+
+android_app {
+    name: "RenoirRadioSettings",
+    certificate: "platform",
+    sdk_version: "system_current",
+    min_sdk_version: "36",
+    system_ext_specific: true,
+    srcs: ["src/**/*.java"],
+    static_libs: [
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibSettingsTheme",
+    ],
+}

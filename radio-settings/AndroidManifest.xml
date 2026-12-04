@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.xiaomi.renoir.radio">
+    <uses-permission android:name="com.qualcomm.permission.USE_QCRIL_MSG_TUNNEL" />
+    <queries>
+        <package android:name="com.qualcomm.qcrilmsgtunnel" />
+    </queries>
+    <application android:label="@string/title"
+        android:theme="@style/Theme.SubSettingsBase.Expressive">
+        <activity android:name=".RadioSettingsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.settings.action.IA_SETTINGS" />
+            </intent-filter>
+            <meta-data android:name="com.android.settings.category"
+                android:value="com.android.settings.category.ia.wireless" />
+        </activity>
+    </application>
+</manifest>

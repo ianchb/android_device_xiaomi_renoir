@@ -40,6 +40,7 @@ rtc-pm8xxx.ko
 pinctrl-renoir.ko
 qcom-renoir-gpi.ko
 spi-renoir-geni.ko
+ir_spi.ko
 i2c-renoir-geni.ko
 qcom-i2c-pmic.ko
 qcom_pm8008-regulator.ko

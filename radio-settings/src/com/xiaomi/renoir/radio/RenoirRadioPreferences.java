@@ -62,9 +62,7 @@ final class RenoirRadioPreferences implements ServiceConnection {
         }
         mStarted = true;
         mGroup.setEnabled(true);
-        if (mSlot == 1) {
-            mSa = addSwitch("renoir_sa", R.string.renoir_radio_standalone, 205);
-        }
+        mSa = addSwitch("renoir_sa", R.string.renoir_radio_standalone, 205);
         mNrCa = addSwitch("renoir_nr_ca", R.string.renoir_radio_aggregation, 206);
         Intent intent = new Intent().setClassName(TUNNEL_PACKAGE,
                 TUNNEL_PACKAGE + ".QcrilMsgTunnelService");

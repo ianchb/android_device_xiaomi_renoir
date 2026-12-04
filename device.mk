@@ -29,6 +29,7 @@ DEVICE_PACKAGE_OVERLAYS += \
 
 PRODUCT_PACKAGES += \
     NfcOverlayRenoir \
+    RenoirRadioSettings \
     SettingsOverlayRenoir \
     SettingsOverlayGlobal \
     SettingsOverlayChina \

@@ -11,5 +11,4 @@
     <string name="renoir_radio_unavailable">无法读取基带设置</string>
     <string name="renoir_radio_failed">基带未确认变更</string>
     <string name="renoir_radio_sa_reselect">若 SIM 卡仍无服务，请先切换到不包含 NR 的网络模式再切回，或重启设备。</string>
-    <string name="renoir_radio_n28">NR n28 频段（实验性）</string>
 </resources>

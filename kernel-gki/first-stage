@@ -100,7 +100,7 @@ fsa4480-i2c.ko
 socinfo.ko
 qfprom-sys.ko
 fpc1020_tee.ko
-serial-renoir-geni.ko
+msm_geni_serial.ko
 cnss_utils.ko
 btpower.ko
 slimbus.ko

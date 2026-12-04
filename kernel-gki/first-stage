@@ -51,6 +51,8 @@ arm_smmu.ko
 phy-shima-ufs.ko
 ufs_qcom.ko
 sg.ko
+cqhci.ko
+sdhci-msm.ko
 phy-msm-snps-hs.ko
 phy-generic.ko
 qpnp-power-on.ko

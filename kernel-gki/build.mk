@@ -22,6 +22,7 @@ $(TARGET_PREBUILT_INT_KERNEL): $(shell find $(RENOIR_GKI_MODULES)/qcom $(RENOIR_
     $(RENOIR_GKI_MODULES)/kernel $(RENOIR_GKI_MODULES)/drivers $(RENOIR_GKI_DT)/include -type f -o -type l) \
     $(wildcard kernel/xiaomi/sm8550/kernel/sched/walt/*.[ch] kernel/xiaomi/sm8550/drivers/soc/qcom/sps/*.[ch]) \
     kernel/xiaomi/sm8550/kernel/sched/walt/Makefile kernel/xiaomi/sm8550/drivers/soc/qcom/sps/Makefile \
+    $(addprefix $(KERNEL_SRC)/drivers/mmc/host/,sdhci-msm.h cqhci-core.c cqhci-crypto.c cqhci.h) \
     $(RENOIR_GKI_LISTS)/first-stage $(RENOIR_GKI_LISTS)/late
 
 include $(RENOIR_GKI_DT)/bootloader/layout.mk

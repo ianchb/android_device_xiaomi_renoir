@@ -1,0 +1,5 @@
+on boot
+    chown system graphics /sys/devices/virtual/mi_display/disp_feature/disp-DSI-0/hdr_hbm
+
+on property:sys.boot_completed=1
+    chown system graphics /sys/devices/virtual/mi_display/disp_feature/disp-DSI-0/hdr_hbm

@@ -1,0 +1,109 @@
+diff --git a/compress.c b/compress.c
+index 088a78f..7ba7489 100644
+--- a/compress.c
++++ b/compress.c
+@@ -391,62 +391,59 @@ int compress_write(struct compress *compress, const void *buf, unsigned int size
+ 
+ int compress_read(struct compress *compress, void *buf, unsigned int size)
+ {
+-	struct snd_compr_avail avail;
+-	struct pollfd fds;
+-	int to_read = 0;
+-	int num_read, total = 0, ret;
+-	char* cbuf = buf;
+-	const unsigned int frag_size = compress->config->fragment_size;
++	char *cbuf = buf;
++	int total = 0;
+ 
+ 	if (!(compress->flags & COMPRESS_OUT))
+ 		return oops(compress, EINVAL, "Invalid flag set");
+ 	if (!is_compress_ready(compress))
+ 		return oops(compress, ENODEV, "device not ready");
+-	fds.events = POLLIN;
+ 
+-	if (compress->ops->ioctl(compress->data, SNDRV_COMPRESS_AVAIL, &avail))
+-		return oops(compress, errno, "cannot get avail");
++	while (size) {
++		struct snd_compr_avail avail;
++		unsigned int to_read;
++		int num_read;
+ 
+-	if ( (avail.avail < frag_size) && (avail.avail < size) ) {
+-		/* Less than one fragment available and not at the
+-			* end of the read, so poll
+-			*/
+-		if (compress->nonblocking)
+-			return total;
++		if (compress->ops->ioctl(compress->data, SNDRV_COMPRESS_AVAIL, &avail))
++			return oops(compress, errno, "cannot get avail");
+ 
+-		ret = compress->ops->poll(compress->data, &fds, 1,
+-						compress->max_poll_wait_ms);
+-		if (fds.revents & POLLERR) {
+-			return oops(compress, EIO, "poll returned error!");
+-		}
+-		/* A pause will cause -EBADFD or zero.
+-			* This is not an error, just stop reading */
+-		if ((ret == 0) || (ret < 0 && errno == EBADFD))
+-			return 0;
+-		if (ret < 0)
+-			return oops(compress, errno, "poll error");
+-		if (fds.revents & POLLIN) {
+-			return 0;
++		if (!compress->nonblocking &&
++		    avail.avail < compress->config->fragment_size &&
++		    avail.avail < size) {
++			struct pollfd fds = { .events = POLLIN };
++			int ret = compress->ops->poll(compress->data, &fds, 1,
++						     compress->max_poll_wait_ms);
++
++			if (ret == 0 || ret == -EBADFD || (ret < 0 && errno == EBADFD))
++				break;
++			if (ret < 0)
++				return oops(compress, errno, "poll error");
++			if (fds.revents & (POLLERR | POLLNVAL))
++				return oops(compress, EIO, "poll returned error!");
++			if (!(fds.revents & POLLIN))
++				break;
++
++			/* The DSP can fill the buffer while poll is waiting. */
++			continue;
+ 		}
+-	}
+-	/* read avail bytes */
+-	if (size > avail.avail)
+-		to_read = avail.avail;
+-	else
+-		to_read = size;
+-	num_read = compress->ops->read(compress->data, cbuf, to_read);
+-	if (num_read < 0) {
+-		/* If play was paused the read returns -EBADFD */
+-		if (errno == EBADFD)
+-		        return 0;
+-		return oops(compress, errno, "read failed!");
+-	}
+ 
+-	size -= num_read;
+-	cbuf += num_read;
+-	total += num_read;
++		to_read = avail.avail < size ? avail.avail : size;
++		if (to_read == 0)
++			break;
++		num_read = compress->ops->read(compress->data, cbuf, to_read);
++		if (num_read == 0 || num_read == -EBADFD ||
++		    (num_read < 0 && errno == EBADFD))
++			break;
++		if (num_read < 0)
++			return oops(compress, errno, "read failed!");
+ 
+-	return num_read;
++		size -= num_read;
++		cbuf += num_read;
++		total += num_read;
++		if (compress->nonblocking)
++			break;
++	}
++	return total;
+ }
+ 
+ int compress_start(struct compress *compress)

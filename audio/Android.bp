@@ -1,0 +1,51 @@
+genrule {
+    name: "renoir_tinycompress_capture_source",
+    srcs: [
+        "tinycompress/compress.c",
+        "tinycompress-capture.patch",
+    ],
+    out: ["compress.c"],
+    cmd: "cp $(location tinycompress/compress.c) $(out) && " +
+        "git apply --no-index --unsafe-paths --directory=$(genDir) " +
+        "$(location tinycompress-capture.patch)",
+}
+
+cc_library_shared {
+    name: "libtinycompress_renoir",
+    vendor: true,
+    compile_multilib: "32",
+    licenses: ["renoir_tinycompress_license"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-macro-redefined",
+        "-Wno-unused-function",
+    ] + select(soong_config_variable("qtiaudio", "feature_extended_compress_format"), {
+        "true": ["-DENABLE_EXTENDED_COMPRESS_FORMAT"],
+        default: [],
+    }),
+    srcs: [
+        "tinycompress/compress_hw.c",
+        "tinycompress/compress_plugin.c",
+        "tinycompress/snd_utils.c",
+        "tinycompress/utils.c",
+    ],
+    generated_sources: ["renoir_tinycompress_capture_source"],
+    local_include_dirs: [
+        "tinycompress",
+        "tinycompress/include",
+    ],
+    shared_libs: [
+        "libcutils",
+        "libutils",
+    ],
+    header_libs: ["device_kernel_headers"],
+    visibility: ["//vendor:__subpackages__"],
+}
+
+license {
+    name: "renoir_tinycompress_license",
+    visibility: ["//visibility:private"],
+    license_kinds: ["SPDX-license-identifier-BSD"],
+    license_text: ["tinycompress/NOTICE"],
+}

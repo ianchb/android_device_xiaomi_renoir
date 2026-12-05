@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<displayConfiguration>
+    <name>Renoir</name>
+
+    <screenBrightnessMap interpolation="linear">
+        <point>
+            <value>0.0</value>
+            <nits>0.29034</nits>
+        </point>
+        <point>
+            <value>0.003421310</value>
+            <nits>2.0</nits>
+        </point>
+        <point>
+            <value>1.0</value>
+            <nits>500.0</nits>
+        </point>
+    </screenBrightnessMap>
+
+    <!-- Android uses this spline for both HDR boosting and ratio reporting,
+         even when sunlight HBM is disabled. Bound the HDR adjustment by the
+         panel's advertised 420-nit HDR level using the normal backlight range. -->
+    <highBrightnessMode enabled="false">
+        <transitionPoint>0.84</transitionPoint>
+        <minimumLux>8000</minimumLux>
+        <timing>
+            <timeWindowSecs>2400</timeWindowSecs>
+            <timeMaxSecs>1800</timeMaxSecs>
+            <timeMinSecs>0</timeMinSecs>
+        </timing>
+        <minimumHdrPercentOfScreen>0.5</minimumHdrPercentOfScreen>
+        <sdrHdrRatioMap>
+            <point>
+                <sdrNits>0.0</sdrNits>
+                <hdrRatio>2.0</hdrRatio>
+            </point>
+            <point>
+                <sdrNits>420.0</sdrNits>
+                <hdrRatio>1.0</hdrRatio>
+            </point>
+        </sdrHdrRatioMap>
+    </highBrightnessMode>
+
+    <ambientLightHorizonLong>3000</ambientLightHorizonLong>
+    <ambientLightHorizonShort>1000</ambientLightHorizonShort>
+</displayConfiguration>

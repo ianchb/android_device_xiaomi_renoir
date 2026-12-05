@@ -6,8 +6,14 @@
 
 ifneq ($(RENOIR_LEGACY_KERNEL),true)
 PRODUCT_COPY_FILES += \
-    device/xiaomi/renoir/configs/perf/targetresourceconfigs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/perf/targetresourceconfigs.xml
+    device/xiaomi/renoir/configs/perf/targetresourceconfigs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/perf/targetresourceconfigs.xml \
+    device/xiaomi/renoir/configs/display/init.renoir-hdr.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.renoir-hdr.rc
+PRODUCT_VENDOR_PROPERTIES += ro.vendor.display.renoir_hdr_hbm=true
 endif
+
+# Prefer the Renoir panel profile over the generic Dolby profile.
+PRODUCT_COPY_FILES += \
+    device/xiaomi/renoir/configs/display/dolby_vision.cfg:$(TARGET_COPY_OUT_VENDOR)/etc/dolby_vision.cfg
 
 # Inherit from sm8350-common
 $(call inherit-product, device/xiaomi/sm8350-common/common.mk)
@@ -23,6 +29,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/audio/mixer_paths_overlay_static.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_shima/mixer_paths_overlay_static.xml \
     $(LOCAL_PATH)/audio/sound_trigger_mixer_paths_shimaidp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_shima/sound_trigger_mixer_paths_shimaidp.xml \
     $(LOCAL_PATH)/audio/sound_trigger_platform_info.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_shima/sound_trigger_platform_info.xml
+
+# Display
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/display/display_renoir.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946480857061762.xml \
+    $(LOCAL_PATH)/configs/display/display_renoir.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_4630946545580055170.xml
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \

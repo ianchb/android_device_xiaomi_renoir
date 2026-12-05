@@ -43,6 +43,7 @@ BOOT_KERNEL_MODULES := \
 BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(BOOT_KERNEL_MODULES)
 else
 include $(DEVICE_PATH)/kernel-gki/BoardConfig.mk
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 endif
 
 # Partitions

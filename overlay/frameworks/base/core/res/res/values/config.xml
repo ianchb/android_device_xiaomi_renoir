@@ -323,6 +323,9 @@
     <!-- The default peak refresh rate. -->
     <integer name="config_defaultPeakRefreshRate">90</integer>
 
+    <!-- The power-button fingerprint reader does not require a display refresh rate vote. -->
+    <bool name="config_ignoreUdfpsVote">true</bool>
+
     <!-- List of dynamic HDR profiles supported by the device. -->
     <integer-array name="config_dynamicHdrSupportedProfiles">
         <item>1</item> <!-- HDR10 -->

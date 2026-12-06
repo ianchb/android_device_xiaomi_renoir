@@ -56,6 +56,11 @@ PRODUCT_SOONG_NAMESPACES += \
 $(call soong_config_set,qti_vibrator,effect_lib,libqtivibratoreffect.xiaomi)
 $(call soong_config_set_bool,qti_vibrator,use_effect_stream,true)
 
+PRODUCT_COPY_FILES += \
+    vendor/xiaomi/renoir/proprietary/vendor/etc/vibrator/effect_0.bin:$(TARGET_COPY_OUT_VENDOR)/etc/vibrator/primitive_effect_1.bin \
+    vendor/xiaomi/renoir/proprietary/vendor/etc/vibrator/effect_3.bin:$(TARGET_COPY_OUT_VENDOR)/etc/vibrator/primitive_effect_2.bin \
+    $(foreach id,0 3 4 5 6 7 8,$(LOCAL_PATH)/configs/vibrator/primitive_effect_$(id).bin:$(TARGET_COPY_OUT_VENDOR)/etc/vibrator/primitive_effect_$(id).bin)
+
 # WiFi
 PRODUCT_PACKAGES += \
     TargetWifiOverlay

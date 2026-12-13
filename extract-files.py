@@ -31,6 +31,8 @@ lib_fixups: lib_fixups_user_type = {
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/lib64/libwa_sat.so': blob_fixup()
+        .binary_regex_replace(rb'/system/lib64\x00', b'/vendor/lib64\x00'),
     'vendor/etc/camera/pureShot_parameter.xml': blob_fixup()
         .regex_replace(r'=(\d+)>', r'="\1">'),
     'vendor/lib64/hw/camera.qcom.so': blob_fixup()

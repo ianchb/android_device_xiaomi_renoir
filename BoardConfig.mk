@@ -25,6 +25,9 @@ TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_renoir
 # SELinux
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 
+# SELinux
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+
 # Partitions
 BOARD_DTBOIMG_PARTITION_SIZE := 25165824
 

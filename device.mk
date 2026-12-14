@@ -16,6 +16,9 @@ PRODUCT_COPY_FILES += \
 # Inherit from sm8350-common
 $(call inherit-product, device/xiaomi/sm8350-common/common.mk)
 
+# Bluetooth
+PRODUCT_PRODUCT_PROPERTIES += ro.bluetooth.leaudio_switcher.supported=true
+
 # Inherit MiuiCamera Makefile
 $(call inherit-product-if-exists, vendor/xiaomi/miuicamera-renoir/device.mk)
 

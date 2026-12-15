@@ -5,6 +5,8 @@
 #
 
 import hashlib
+import zlib
+from pathlib import Path
 
 from extract_utils.fixups_blob import (
     blob_fixup,
@@ -34,16 +36,43 @@ lib_fixups: lib_fixups_user_type = {
 
 
 def enable_bt_iso(ctx, file, file_path, *args, **kwargs):
-    # FAT cluster 81 holds image/hpnv20.bin. Other board files share
-    # the same contents, so only patch tag 90 in the verified image.
-    with open(file_path, 'r+b') as image:
-        digest = hashlib.sha1(image.read()).hexdigest()
-        if digest == '9b8b529a1883c25a68c1fee407b324b80e38c406':
-            return
-        if digest != '9193c340fc1813f6ff9cf8e39cfc675c1363ba5e':
-            raise ValueError('Unexpected bluetooth.img layout')
-        image.seek(327 * 4096 + 2981)
-        image.write(bytes.fromhex('ff f9 01 ff 8e 00 00 00'))
+    # The image digest pins the FAT layout and the HSP 2.0 00602 patch.
+    target = 'fabcca93ed5acc5e36e2b770a984465cbcd967c0'
+    image = bytearray(Path(file_path).read_bytes())
+    digest = hashlib.sha1(image).hexdigest()
+    if digest == target:
+        return
+    if digest not in (
+        '9193c340fc1813f6ff9cf8e39cfc675c1363ba5e',  # stock
+        '9b8b529a1883c25a68c1fee407b324b80e38c406',  # ISO NVM only
+    ):
+        raise ValueError('Unexpected bluetooth.img layout')
+
+    # Only the default hpnv20.bin is used on Renoir (board ID 00).
+    nvm = 327 * 4096 + 2981
+    image[nvm:nvm + 8] = bytes.fromhex('ff f9 01 ff 8e 00 00 00')
+
+    # hpbtfw20.tlv occupies contiguous clusters 3-15. Map the linked
+    # Thumb addresses relative to the payload, preserving both build IDs.
+    fw = memoryview(image)[0xf000:0xf000 + 197376]
+    base = int.from_bytes(fw[36:40], 'little')
+    patches = Path(__file__).resolve().parent / 'bluetooth'
+    for address, name in (
+        (0x47724, 'cis_rounding.bin'),
+        (0x477ec, 'cis_offset.bin'),
+        (0x39d8a, 'iso_handoff.bin'),
+    ):
+        code = (patches / name).read_bytes()
+        offset = 40 + address - base
+        fw[offset:offset + len(code)] = code
+
+    # The TLV stores the CRC before its final XOR, then a SHA-256 digest.
+    crc = zlib.crc32(fw[40:-36]) ^ 0xffffffff
+    fw[-36:-32] = crc.to_bytes(4, 'little')
+    fw[-32:] = hashlib.sha256(fw[4:-32]).digest()
+    if hashlib.sha1(image).hexdigest() != target:
+        raise ValueError('Unexpected patched Bluetooth image')
+    Path(file_path).write_bytes(image)
 
 
 blob_fixups: blob_fixups_user_type = {

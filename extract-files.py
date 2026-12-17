@@ -5,6 +5,7 @@
 #
 
 import hashlib
+import struct
 import zlib
 from pathlib import Path
 
@@ -75,7 +76,33 @@ def enable_bt_iso(ctx, file, file_path, *args, **kwargs):
     Path(file_path).write_bytes(image)
 
 
+def fixup_wlan_regdb(ctx, file, file_path, *args, **kwargs):
+    path = Path(file_path)
+    data = bytearray(path.read_bytes())
+    digest = hashlib.sha1(data).hexdigest()
+    if digest == file.fixup_hash:
+        return
+    if digest != '5d5a47a4254ce69c6ea8f1ad58960e3553df0016':
+        raise ValueError('Unexpected regulatory database')
+
+    # HSP reads MHz from the two single-byte country bandwidth fields.
+    # Keep zero values and leave the 16-bit rule and domain widths intact.
+    for offset in range(2, 2 + 239 * 16, 16):
+        data[offset + 12] = {0: 0, 1: 40, 2: 80, 3: 160}[data[offset + 12]]
+        data[offset + 13] = {0: 0, 3: 160, 5: 160}[data[offset + 13]]
+
+    # The XOR of all little-endian words must be 0xffff.
+    checksum = 0xffff
+    for (word,) in struct.iter_unpack('<H', data[2:]):
+        checksum ^= word
+    struct.pack_into('<H', data, 0, checksum)
+    path.write_bytes(data)
+
+
 blob_fixups: blob_fixups_user_type = {
+    'vendor/firmware/regdb_xiaomi.bin': blob_fixup().call(
+        fixup_wlan_regdb, need_tmp_dir=False
+    ),
     'bluetooth.img': blob_fixup().call(enable_bt_iso, need_tmp_dir=False),
     'vendor/lib64/libwa_sat.so': blob_fixup()
         .binary_regex_replace(rb'/system/lib64\x00', b'/vendor/lib64\x00'),

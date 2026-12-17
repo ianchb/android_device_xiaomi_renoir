@@ -1,4 +1,6 @@
-# All unpinned blobs below are extracted from renoir V14.0.7.0.TKIMIXM
+# All unpinned blobs below are extracted from renoir V14.0.16.0.TKICNXM
+# FP5: FP5-VT2Y.C.108.20260622
+# nezha: nezha OS4.0.0.10.XPAMIXM
 
 # Current blobs with ELF checks disabled:
 # libvideoNS depends on intrinsic symbols which changed namespaces such as __aeabi_dcmpeq, __aeabi_dcmpge, which are difficult to shim
@@ -706,3 +708,10 @@ vendor/firmware/2_tick_P_RTP.bin:vendor/etc/vibrator/effect_2.bin
 vendor/firmware/3_thud_P_RTP.bin:vendor/etc/vibrator/effect_3.bin
 vendor/firmware/4_pop_P_RTP.bin:vendor/etc/vibrator/effect_4.bin
 vendor/firmware/5_heavyClick_P_RTP.bin:vendor/etc/vibrator/effect_5.bin
+
+# WLAN firmware - from FP5
+vendor/firmware/amss20.bin|09d2e7f85a220923d3b91639b5d23a9f0334937a
+vendor/firmware/m3.bin|8072424a32a3628ccb156a00f0cb1290ea4f8965
+
+# WLAN regulatory database - from nezha
+vendor/firmware/regdb_xiaomi.bin|5d5a47a4254ce69c6ea8f1ad58960e3553df0016|c191c60e17db7536679d8bb9b4008f575611d0b8

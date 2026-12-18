@@ -76,6 +76,107 @@ def enable_bt_iso(ctx, file, file_path, *args, **kwargs):
     Path(file_path).write_bytes(image)
 
 
+def fixup_qxperformance(ctx, file, file_path, *args, **kwargs):
+    """Use normal vsync and unmodified frame times for multiple visible roots."""
+    from pathlib import Path
+    import re
+    import subprocess
+    import tempfile
+    import zipfile
+
+    tools = Path(__file__).resolve().parents[3] / 'prebuilts/extract-tools/common/smali'
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        src = root / 'smali'
+        subprocess.run(['java', '-jar', str(tools / 'baksmali.jar'), 'd',
+                        file_path, '-o', str(src)], check=True)
+        cls = 'com/qualcomm/qti/QXPerformance/ScrollOptimizer'
+        path = src / (cls + '.smali')
+        code = path.read_text()
+        if ' disableOptimizer(Z)V' in code:
+            return
+        # Keep tracking motion and vsync while disabled, but bypass pre-rendering.
+        pos = code.index('.method ')
+        code = code[:pos] + f""".field private static volatile sMultiRoot:Z
+
+.method public static disableOptimizer(Z)V
+    .locals 0
+    sput-boolean p0, L{cls};->sMultiRoot:Z
+    return-void
+.end method
+
+""" + code[pos:]
+        for sig in ('shouldUseVsync()Z', 'getFrameDelay(J)J', 'getAdjustedAnimationClock(J)J'):
+            marker = '.method public static ' + sig
+            if code.count(marker) != 1:
+                raise ValueError('Unexpected QXPerformance interface: ' + sig)
+            code = code.replace(marker, '.method private static singleRoot_' + sig)
+            if sig.endswith('Z'):
+                fallback = 'const/4 v0, 0x1\n    return v0'
+                regs, suffix = '', ''
+            else:
+                fallback = 'return-wide p0'
+                regs, suffix = 'p0, p1', '-wide'
+            code += f"""
+{marker}
+    .locals 2
+    sget-boolean v0, L{cls};->sMultiRoot:Z
+    if-eqz v0, :single
+    {fallback}
+    :single
+    invoke-static {{{regs}}}, L{cls};->singleRoot_{sig}
+    move-result{suffix} v0
+    return{suffix} v0
+.end method
+"""
+        path.write_text(code)
+        dex = root / 'classes.dex'
+        subprocess.run(['java', '-jar', str(tools / 'smali.jar'), 'a',
+                        str(src), '-o', str(dex)], check=True)
+        with zipfile.ZipFile(file_path) as jar:
+            entries = [(i, jar.read(i)) for i in jar.infolist()]
+        with zipfile.ZipFile(file_path, 'w') as jar:
+            for info, data in entries:
+                jar.writestr(info, dex.read_bytes() if info.filename == 'classes.dex' else data)
+
+
+def fixup_qperformance(ctx, file, file_path, *args, **kwargs):
+    """The 2.2 client stores both lock and hint handles in mHandle."""
+    from pathlib import Path
+    import subprocess
+    import tempfile
+    import zipfile
+
+    tools = Path(__file__).resolve().parents[3] / 'prebuilts/extract-tools/common/smali'
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        src = root / 'smali'
+        subprocess.run(['java', '-jar', str(tools / 'baksmali.jar'), 'd',
+                        file_path, '-o', str(src)], check=True)
+        perf = src / 'com/qualcomm/qti/Performance.smali'
+        code = perf.read_text()
+        if ' perfHintRelease()I' in code:
+            return
+        if ' perfLockRelease()I' not in code:
+            raise ValueError('Unexpected QPerformance client')
+        perf.write_text(code + """
+.method public perfHintRelease()I
+    .locals 1
+    invoke-virtual {p0}, Lcom/qualcomm/qti/Performance;->perfLockRelease()I
+    move-result v0
+    return v0
+.end method
+""")
+        dex = root / 'classes.dex'
+        subprocess.run(['java', '-jar', str(tools / 'smali.jar'), 'a',
+                        str(src), '-o', str(dex)], check=True)
+        with zipfile.ZipFile(file_path) as jar:
+            entries = [(i, jar.read(i)) for i in jar.infolist()]
+        with zipfile.ZipFile(file_path, 'w') as jar:
+            for info, data in entries:
+                jar.writestr(info, dex.read_bytes() if info.filename == 'classes.dex' else data)
+
+
 def fixup_wlan_regdb(ctx, file, file_path, *args, **kwargs):
     path = Path(file_path)
     data = bytearray(path.read_bytes())
@@ -100,6 +201,11 @@ def fixup_wlan_regdb(ctx, file, file_path, *args, **kwargs):
 
 
 blob_fixups: blob_fixups_user_type = {
+    'system_ext/etc/seccomp_policy/perfservice.policy': blob_fixup().patch_file(
+        'blob-patches/perfservice.policy.patch'
+    ),
+    'system/framework/QXPerformance.jar': blob_fixup().call(fixup_qxperformance),
+    'system/framework/QPerformance.jar': blob_fixup().call(fixup_qperformance),
     'vendor/firmware/regdb_xiaomi.bin': blob_fixup().call(
         fixup_wlan_regdb, need_tmp_dir=False
     ),

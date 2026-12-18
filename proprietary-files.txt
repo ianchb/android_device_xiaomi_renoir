@@ -6,6 +6,22 @@
 # libvideoNS depends on intrinsic symbols which changed namespaces such as __aeabi_dcmpeq, __aeabi_dcmpge, which are difficult to shim
 # libqllengine.so depends on intrinsic symbols which changed namespaces such as __fixunstfdi which is difficult to shim
 
+# Qualcomm BoostFramework
+system/framework/QPerformance.jar
+system/framework/QXPerformance.jar
+system/framework/UxPerformance.jar
+system_ext/bin/perfservice
+system_ext/etc/init/perfservice.rc
+system_ext/etc/seccomp_policy/perfservice.policy
+system_ext/lib/libqti-iopd-client_system.so
+system_ext/lib/libqti-perfd-client_system.so
+system_ext/lib/libqti_performance.so
+system_ext/lib/vendor.qti.hardware.iop@2.0.so
+system_ext/lib64/libqti-iopd-client_system.so
+system_ext/lib64/libqti-perfd-client_system.so
+system_ext/lib64/libqti_performance.so
+system_ext/lib64/vendor.qti.hardware.iop@2.0.so
+
 # ACDB
 vendor/etc/acdbdata/Forte/Forte_Bluetooth_cal.acdb
 vendor/etc/acdbdata/Forte/Forte_General_cal.acdb

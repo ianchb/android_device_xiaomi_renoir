@@ -333,4 +333,5 @@
         <item>3</item> <!-- HDR10+ -->
         <item>4</item> <!-- Dolby Vision -->
     </integer-array>
+    <bool name="config_supportsBoostFramework">true</bool>
 </resources>

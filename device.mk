@@ -68,3 +68,6 @@ PRODUCT_PACKAGES += \
 
 # Call the proprietary setup
 $(call inherit-product, vendor/xiaomi/renoir/renoir-vendor.mk)
+
+# Qualcomm BoostFramework
+PRODUCT_BOOT_JARS_EXTRA += QPerformance UxPerformance

@@ -107,6 +107,8 @@ as anyway perflock calls of these resources would fail. -->
 
         <!-- llcbw L3 and DDR major end -->
 
+        <Config MajorValue="0x6" MinorValue="0x11" Node="/sys/devices/system/cpu/bus_dcvs/LLCC/boost_freq" Target="shima" />
+        <Config MajorValue="0xD" MinorValue="0x16" Node="/sys/devices/system/cpu/bus_dcvs/L3/boost_freq" Target="shima" />
         <Config MajorValue="0xC" MinorValue="0x4" Node="/sys/devices/system/cpu/bus_dcvs/DDR/boost_freq" Target="shima" />
         <Config MajorValue="0xC" MinorValue="0x0" Supported="no" Target="lahaina" />
         <Config MajorValue="0xC" MinorValue="0x1" Supported="no" Target="lahaina" />

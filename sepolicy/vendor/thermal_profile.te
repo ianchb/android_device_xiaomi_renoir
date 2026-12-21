@@ -1,0 +1,5 @@
+type vendor_sysfs_renoir_thermal_profile, fs_type, sysfs_type;
+
+allow system_app vendor_sysfs_renoir_thermal_profile:file { getattr open write };
+allow mi_thermald vendor_sysfs_renoir_thermal_profile:file r_file_perms;
+allow vendor_init vendor_sysfs_renoir_thermal_profile:file setattr;

@@ -1,3 +1,8 @@
+# Audio
+ro.vendor.audio.misound.bluetooth.enable=true
+ro.vendor.audio.sfx.scenario=true
+ro.vendor.audio.soundfx.type=mi
+
 # Bluetooth
 bluetooth.device.default_name=Mi 11 Lite
 bluetooth.profile.bap.broadcast.assist.enabled=true

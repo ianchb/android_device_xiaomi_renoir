@@ -23,6 +23,7 @@ PRODUCT_PRODUCT_PROPERTIES += ro.bluetooth.leaudio_switcher.supported=true
 $(call inherit-product-if-exists, vendor/xiaomi/miuicamera-renoir/device.mk)
 
 # Audio
+$(call soong_config_set_bool,xiaomi_audio,lhdc_offload,true)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/audio/audio_platform_info_shimaidp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_shima/audio_platform_info_shimaidp.xml \
     $(LOCAL_PATH)/audio/mixer_paths_shimaidp.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio/sku_shima/mixer_paths_shimaidp.xml \

@@ -1,6 +1,7 @@
 # All unpinned blobs below are extracted from renoir V14.0.16.0.TKICNXM
 # FP5: FP5-VT2Y.C.108.20260622
 # nezha: nezha OS4.0.0.10.XPAMIXM
+# marble: marble OS3.0.5.0.VMRCNXM
 
 # Current blobs with ELF checks disabled:
 # libvideoNS depends on intrinsic symbols which changed namespaces such as __aeabi_dcmpeq, __aeabi_dcmpge, which are difficult to shim
@@ -31,7 +32,7 @@ vendor/etc/acdbdata/Forte/Forte_Hdmi_cal.acdb
 vendor/etc/acdbdata/Forte/Forte_Headset_cal.acdb
 vendor/etc/acdbdata/Forte/Forte_Speaker_cal.acdb
 vendor/etc/acdbdata/Forte/Forte_workspaceFile.qwsp
-vendor/etc/acdbdata/adsp_avs_config.acdb
+vendor/etc/acdbdata/adsp_avs_config.acdb|acdc562f70c1c717d0484da17a0f3f2b1483180e|cd50b248c0add5fccc4b439c6e2c2a621afb07ef
 vendor/etc/acdbdata/nn_ns_models/fai__2.0.0_0.1__3.0.0_0.0__eai_1.00.pmd
 vendor/etc/acdbdata/nn_ns_models/fai__2.0.0_0.1__3.0.0_0.0__eai_1.10.pmd
 vendor/etc/acdbdata/nn_ns_models/fai__2.3.0_0.1__3.0.0_0.0__eai_1.00.pmd
@@ -45,6 +46,9 @@ vendor/lib/libacdbloader.so
 vendor/lib/libacdbrtac.so
 vendor/lib/libadiertac.so
 vendor/lib/libaudcal.so
+
+# LHDC V5 DSP encoder (marble)
+vendor/lib/rfsa/adsp/capi_v2_lhdcv5_enc.so|0288a348df6ef3f42ad15d95674e5c96bd6e6b62
 
 # ADSP modules
 vendor/lib/rfsa/adsp/bm2n06.bin

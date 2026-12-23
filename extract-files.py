@@ -6,6 +6,7 @@
 
 import hashlib
 import struct
+import subprocess
 import zlib
 from pathlib import Path
 
@@ -200,6 +201,24 @@ def fixup_wlan_regdb(ctx, file, file_path, *args, **kwargs):
     path.write_bytes(data)
 
 
+def extract_lhdcv5_encoder(ctx, file_path, dump_dir):
+    output = Path(dump_dir) / 'vendor/lib/rfsa/adsp/capi_v2_lhdcv5_enc.so'
+    if output.is_file():
+        return
+
+    # Only the marble donor has the encoder at the offsets used by the generator.
+    image = Path(file_path)
+    if image.stat().st_size != 275271680:
+        return
+    with image.open('rb') as source:
+        digest = hashlib.file_digest(source, 'sha256').hexdigest()
+    if digest != '784ce043e8e1f8153af468878ce0fde1f5fd4655e170b9ca9832925426c5e9ec':
+        return
+
+    generator = Path(__file__).resolve().parent / 'tools/lhdcv5/run.sh'
+    subprocess.run([generator, image, output], check=True)
+
+
 blob_fixups: blob_fixups_user_type = {
     'system_ext/etc/seccomp_policy/perfservice.policy': blob_fixup().patch_file(
         'blob-patches/perfservice.policy.patch'
@@ -209,6 +228,22 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/firmware/regdb_xiaomi.bin': blob_fixup().call(
         fixup_wlan_regdb, need_tmp_dir=False
     ),
+    'vendor/etc/acdbdata/adsp_avs_config.acdb': blob_fixup()
+        # Extend the AMDB and MREGINFO chunk sizes for the new entry.
+        .sig_replace('41 4d 44 42 00 00 00 00 a8 03 00 00 a8 03 00 00',
+                     '41 4d 44 42 00 00 00 00 44 04 00 00 44 04 00 00')
+        .sig_replace('4d 52 45 47 49 4e 46 4f 7c 03 00 00',
+                     '4d 52 45 47 49 4e 46 4f 18 04 00 00')
+        # Append the on-demand AMDB entry for encoder 0x1000b405.
+        .binary_regex_replace(rb'\Z', bytes.fromhex(
+            '01000000 10000000 01000000 9c000000 '
+            'b0310100 01000000 18000000 02000000 05b40010 00000000 '
+            'b1310100 01000000 10000000 01000000 '
+            'b2310100 01000000 48000000 02000000 18000000 '
+            '63617069 5f76325f 6c686463 76355f65 6e632e73 6f000000 '
+            '14000000 63617069 5f76325f 6c686463 76355f65 6e630000 00000000 '
+            'b3310100 01000000 1c000000 0c000000 4c484443 5f56355f 454e4300'
+        )),
     'bluetooth.img': blob_fixup().call(enable_bt_iso, need_tmp_dir=False),
     'vendor/lib64/libwa_sat.so': blob_fixup()
         .binary_regex_replace(rb'/system/lib64\x00', b'/vendor/lib64\x00'),
@@ -260,6 +295,7 @@ module = ExtractUtilsModule(
     blob_fixups=blob_fixups,
     lib_fixups=lib_fixups,
     namespace_imports=namespace_imports,
+    extract_fns={r'^modem\.img$': extract_lhdcv5_encoder},
     add_firmware_proprietary_file=True,
 )
 

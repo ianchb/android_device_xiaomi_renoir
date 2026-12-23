@@ -1,0 +1,16 @@
+ENTRY(_start)
+SECTIONS {
+. = 0xb0016000;
+.rt : { *(.rt) }
+. = 0xb0100000;
+.fw : { *(.fw) }
+. = 0xb0bf5000;
+.datafw : { *(.datafw) }
+. = 0xb18de000;
+.sdatafw : { *(.sdatafw) }
+. = 0xb18f0000;
+.text : { *(.text*) }
+. = ALIGN(65536);
+.data : { *(.data*) *(.rodata*) *(.sdata*) }
+.bss : { *(.bss*) *(.sbss*) }
+}
